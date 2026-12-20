@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="260" viewBox="0 0 520 260">
+<defs>
+ <radialGradient id="halo"><stop stop-color="#0bafd0" stop-opacity=".23"/><stop offset="1" stop-color="#0bafd0" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beam" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#47e6ff" stop-opacity=".34"/><stop offset="1" stop-color="#47e6ff" stop-opacity=".01"/></linearGradient>
+ <pattern id="mesh" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#3ccdf1" stroke-opacity=".12"/></pattern>
+</defs>
+<path d="M24 46l22-22h428l22 22v166l-24 24H48l-24-24z" fill="url(#mesh)" stroke="#154553"/>
+<path d="M24 64V46l22-22h39m350 0h39l22 22v18m0 132v16l-24 24h-40m-347 0H48l-24-24v-16" fill="none" stroke="#43d6f5" stroke-width="1.5"/>
+<circle cx="260" cy="130" r="122" fill="url(#halo)"/>
+<g transform="translate(260 130)" fill="none" stroke="#4ddcf8">
+ <circle r="98" stroke-dasharray="2 6" opacity=".63"/><circle r="88" stroke-dasharray="118 44 115 40 150 86" opacity=".55" stroke-width="2"/><circle r="72" opacity=".48"/><circle r="52" opacity=".34"/><circle r="30" opacity=".25"/>
+ <path d="M-105 0h210M0 -105v210M-61 -61 61 61M61 -61 -61 61" opacity=".3" stroke-dasharray="3 5"/>
+ <path d="M0 0 40 -79A88 88 0 0 1 87 -12Z" fill="url(#beam)" stroke="none"/><path d="M0 0 40 -79" opacity=".8"/>
+ <path d="M-23 8V-6l23-18L23 -6V8L0 24zM-23-6 0 12 23-6M0 12v12" stroke-width="1.6"/>
+ <circle cx="-53" cy="-34" r="4" fill="#79efff"/><circle cx="54" cy="42" r="3" fill="#ff8ca4" stroke="none"/><circle cx="60" cy="-37" r="3.5" fill="#6ae5ff"/>
+</g>
+<g fill="none" stroke="#4fcddc" opacity=".72">
+ <path d="M78 83h82l47 13m113-3 25-28h96m-127 107 32 32h105"/>
+ <path d="M65 194h45m-45-6h29m-29-6h57m274-22h55m-36 8h36" opacity=".5"/>
+</g>
+<g fill="#78d9eb" font-family="monospace" font-size="10" letter-spacing="1.2">
+ <text x="78" y="76">MICROCLIMA</text><text x="360" y="55">TELEMETRÍA</text><text x="375" y="197">CONTROL</text>
+</g>
+<g fill="#ff7c9a"><circle cx="67" cy="72" r="2"/><circle cx="440" cy="52" r="2"/></g>
+</svg>
