@@ -28,9 +28,8 @@ function session(id) {
   return { state, history: [{ time: state.time, values: state.values }], delivered: new Set(), origin: (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2)), seq: 0 };
 }
 const sessions = Object.fromEntries(ids.map(id => [id, session(id)]));
-let selected = ids[0], running = true, speed = 1, lastSvgWidth = 0;
+let selected = ids[0], running = true, speed = 1;
 let displayedAlerts = [], chartNeedsFrame = false;
-const chartMetricById = Object.fromEntries(ids.map(id => [id, PROFILES[id].metrics[0].id]));
 function readJournal() {
   try {
     const data = JSON.parse(localStorage.getItem(journalKey) || "[]");
@@ -104,6 +103,7 @@ function renderStatus() {
   $("run").textContent = running ? "Pausar" : "Reanudar";
   $("run-status").textContent = running ? "Simulando" : "En pausa";
   $("run-status").dataset.paused = String(!running);
+  renderCameras();
 }
 const svgNS = "http://www.w3.org/2000/svg";
 function svgNode(svg, name, attrs, str) {
@@ -113,42 +113,105 @@ function svgNode(svg, name, attrs, str) {
   svg.append(node);
   return node;
 }
+const chartCards = [];
+const cameraCards = [];
+function initCharts() {
+  for (const id of ids) {
+    const group = el("section", undefined, "curve-group");
+    group.dataset.env = id;
+    if (hub) group.append(el("h3", labels[id]));
+    const grid = el("div", undefined, "curve-grid");
+    for (const metric of PROFILES[id].metrics) {
+      const card = el("article", undefined, "curve-card");
+      const heading = el("div", undefined, "curve-heading");
+      const value = el("strong");
+      heading.append(el("h4", metric.label), value);
+      const chart = el("div", undefined, "chart");
+      card.append(heading, chart);
+      grid.append(card);
+      chartCards.push({id, metric, value, chart});
+    }
+    group.append(grid);
+    $("chart").append(group);
+  }
+}
 function renderChart() {
-  const box = $("chart"), profile = PROFILES[selected];
-  const m = profile.metrics.find(metric => metric.id === chartMetricById[selected]) || profile.metrics[0];
-  const history = sessions[selected].history;
-  const width = Math.max(230, Math.round(box.getBoundingClientRect().width || 620) - 2), height = 205;
-  lastSvgWidth = width;
-  const left=12,right=width-64,top=19,bottom=height-27;
-  const svg = document.createElementNS(svgNS, "svg");
-  svg.setAttribute("viewBox", "0 0 " + width + " " + height);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "Gráfico: " + m.label + " en " + m.unit + " durante los últimos minutos simulados");
-  const start = history[0].time;
-  const end = Math.max(history[history.length-1].time, start + 10);
-  const x = time => left + (time-start)/(end-start)*(right-left);
-  const y = val => bottom - Math.max(0, Math.min(1,(val-m.min)/(m.max-m.min))) * (bottom-top);
-  for (let i=0;i<=4;i++) {
-    const value = m.min + (m.max-m.min)*i/4;
-    const gy = y(value);
-    svgNode(svg,"line",{x1:left,y1:gy,x2:right,y2:gy,class:"grid"});
-    svgNode(svg,"text",{x:right+5,y:gy+4},fmt(value, Math.min(1, m.decimals || 0)));
+  for (const {id, metric:m, chart, value} of chartCards) {
+    const {history, state} = sessions[id];
+    const decimals = m.decimals || 0;
+    const width=290, height=126, left=8, right=width-56, top=12, bottom=height-24;
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Curva de " + m.label + " · " + labels[id]);
+    const current = state.values[m.id];
+    value.textContent = Number.isFinite(current) ? fmt(current, decimals) + (m.unit ? " " + m.unit : "") : "—";
+    const start = history[0].time;
+    const end = Math.max(history[history.length-1].time, start + 10);
+    const x = t => left + (t-start)/(end-start)*(right-left);
+    const points = history.filter(p => Number.isFinite(p.values[m.id]));
+    const readings = points.map(p => p.values[m.id]);
+    const low = readings.length ? Math.min(...readings) : m.min;
+    const high = readings.length ? Math.max(...readings) : m.max;
+    const pad = Math.max((high-low)*.12, m.id === "luz" ? 100 : m.id === "consumo" ? 20 : 1);
+    const min = Math.max(m.min, Math.floor(low-pad)), max = Math.max(min+1, Math.ceil(high+pad));
+    const y = val => bottom - (val-min)/(max-min)*(bottom-top);
+    for (let i=0;i<=2;i++) {
+      const n = min+(max-min)*i/2, gy = y(n);
+      svgNode(svg,"line",{x1:left,y1:gy,x2:right,y2:gy,class:"grid"});
+      svgNode(svg,"text",{x:right+5,y:gy+4},fmt(n, Number.isInteger(n)?0:1));
+    }
+    for (let i=0;i<=2;i++) {
+      const gx = left + (right-left)*i/2;
+      svgNode(svg,"line",{x1:gx,y1:top,x2:gx,y2:bottom,class:"grid"});
+      svgNode(svg,"text",{x:gx,y:height-6,"text-anchor":i===0?"start":i===2?"end":"middle"},shortClock(Math.round(start+(end-start)*i/2)));
+    }
+    if (points.length) {
+      svgNode(svg,"polyline",{class:"trace",points:points.map(p => x(p.time)+","+y(p.values[m.id])).join(" ")});
+      const last=points[points.length-1];
+      svgNode(svg,"circle",{class:"dot",cx:x(last.time),cy:y(last.values[m.id]),r:3.5});
+    }
+    chart.replaceChildren(svg);
   }
-  svgNode(svg,"text",{x:right+5,y:12},m.unit);
-  for (let i=0;i<=4;i++) {
-    const t = Math.round(start+(end-start)*i/4);
-    const gx = x(t);
-    svgNode(svg,"line",{x1:gx,y1:top,x2:gx,y2:bottom,class:"grid"});
-    svgNode(svg,"text",{x:gx,y:height-6,"text-anchor":i===0?"start":i===4?"end":"middle"},shortClock(t));
+}
+const scenes = {
+  invernadero: "M8 103H292M20 103V61L75 19H225L280 61V103M20 61H280M75 19L55 61V103M225 19L245 61V103M150 19V103M34 94L79 72H221L267 94M85 100L108 72M216 100L192 72M124 100L134 72M177 100L166 72",
+  camara: "M15 104H285M30 104V21H270V104M65 24V94H236V24M65 47H236M65 70H236M85 40V30H117V40ZM134 40V30H166V40ZM183 40V30H215V40ZM85 64V54H117V64ZM134 64V54H166V64ZM183 64V54H215V64ZM85 87V77H117V87ZM134 87V77H166V87ZM183 87V77H215V87Z",
+  oficina: "M15 103H285M26 99V21H274V99M45 34H113V67H45ZM79 34V67M140 80H240M148 81V103M232 81V103M173 49H218V71H173ZM195 72V79M78 102V81H105V102M131 21V72"
+};
+function initCameras() {
+  for (const id of ids) {
+    const card = el("article", undefined, "camera-card");
+    const heading = el("div", undefined, "camera-heading");
+    const badge = el("strong", "", "camera-state");
+    heading.append(el("h3", labels[id]), badge);
+    const view = el("div", undefined, "camera-view");
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 300 120");
+    svg.setAttribute("aria-hidden", "true");
+    svgNode(svg,"path",{d:scenes[id]});
+    view.append(svg);
+    const empty = el("span", "Sin señal simulada");
+    empty.hidden = true;
+    view.append(empty);
+    const info = el("p", "", "camera-meta");
+    card.dataset.env = id;
+    card.append(heading, view, info);
+    $("camera-grid").append(card);
+    cameraCards.push({id, card, svg, badge, info, empty});
   }
-  const points = history.filter(p => Number.isFinite(p.values[m.id]));
-  if (points.length) {
-    svgNode(svg,"polyline",{class:"trace",points:points.map(p => x(p.time)+","+y(p.values[m.id])).join(" ")});
-    const last=points[points.length-1];
-    svgNode(svg,"circle",{class:"dot",cx:x(last.time),cy:y(last.values[m.id]),r:3.5});
+}
+function renderCameras() {
+  for (const {id, card, svg, badge, info, empty} of cameraCards) {
+    const state = sessions[id].state;
+    const noSignal = state.activeEvents.includes("corte");
+    card.dataset.signal = noSignal ? "off" : "on";
+    card.dataset.light = state.values.luz < (id === "oficina" ? 100 : 3000) ? "low" : "normal";
+    empty.hidden = !noSignal;
+    svg.classList.toggle("no-signal", noSignal);
+    badge.textContent = noSignal ? "Sin señal" : running ? "Simulada" : "En pausa";
+    info.textContent = clock(state.time) + " · " + (noSignal ? "Corte eléctrico de prueba" : state.activeEvents.includes("puerta") ? "Puerta abierta" : "Vista del ambiente");
   }
-  box.replaceChildren(svg);
-  $("chart-note").textContent = "Horizontal: hora simulada · Derecha: " + m.unit + " · Hasta 90 minutos recientes.";
 }
 function requestChart() {
   if (chartNeedsFrame) return;
@@ -192,17 +255,14 @@ function renderProfile() {
   $("zone-name").textContent = p.name;
   $("zone-description").textContent = p.description;
   if (hub) for (const id of ids) $("zone-" + id).setAttribute("aria-pressed", String(id===selected));
-  $("metric-select").replaceChildren();
   $("metrics").replaceChildren();
   for (const m of p.metrics) {
-    $("metric-select").add(new Option(m.label, m.id));
     const card=el("div",undefined,"metric"), value=el("strong");
     const number = el("b"); number.id = "metric-" + m.id;
     value.append(number, el("small",m.unit));
     card.append(el("span",m.label), value);
     $("metrics").append(card);
   }
-  $("metric-select").value = chartMetricById[selected];
   $("actuators").replaceChildren();
   for (const a of p.actuators) {
     const item = el("li"); item.id="actuator-" + a.id; item.append(el("span",a.label),el("span")); $("actuators").append(item);
@@ -256,19 +316,14 @@ $("run").addEventListener("click",()=>{ running=!running;renderStatus(); });
 $("advance").addEventListener("click",()=>advance(1));
 $("speed").addEventListener("change",e=>{ speed=Number(e.target.value); });
 $("reset").addEventListener("click",()=>{ sessions[selected]=session(selected); renderProfile(); });
-$("metric-select").addEventListener("change",e=>{ chartMetricById[selected]=e.target.value; requestChart(); });
 $("mode").addEventListener("change",e=>setState(s=>setMode(s,e.target.value)));
 $("alert-status").addEventListener("change",renderAlerts);
 $("alert-zone").addEventListener("change",renderAlerts);
 $("ack-all").addEventListener("click",()=>markSeen(displayedAlerts.map(item=>item.id)));
 addEventListener("storage",e=>{ if(e.key===journalKey || e.key===null) { localJournal.splice(0);renderAlerts(); } });
-if ("ResizeObserver" in window) new ResizeObserver(() => {
-  if (Math.max(230, Math.round($("chart").getBoundingClientRect().width || 620)-2) !== lastSvgWidth) requestChart();
-}).observe($("chart"));
-else addEventListener("resize",requestChart);
 let installPrompt;
 addEventListener("beforeinstallprompt", e=>{ e.preventDefault();installPrompt=e;$("install").hidden=false; });
 $("install").addEventListener("click",()=>{ if(installPrompt){installPrompt.prompt();installPrompt=null;$("install").hidden=true;} });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(()=>{});
-renderProfile();
+initCharts(); initCameras(); renderProfile();
 setInterval(()=>{ if(running) advance(speed); },1000);
