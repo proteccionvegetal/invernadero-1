@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c181d">
+<title>Invernadero 1 · Simulador</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<a class="skip" href="#contenido">Ir al contenido</a>
+<header class="top"><div class="brand"><img src="./assets/icon.svg" alt="" width="44" height="44"><div><strong id="brand">Invernadero 1</strong><small>SIMULACIÓN · LEMARSCIENCE</small></div></div><div class="top-actions"><a class="alert-jump" href="#bandeja">Avisos <span id="quick-unread" class="badge" aria-label="no revisados">0</span></a><a href="./documentacion.html">Guía</a><button id="install" hidden>Instalar</button></div></header>
+<main id="contenido">
+<div class="notice"><strong>Modo simulación</strong><span>Lecturas ficticias. No controla equipos reales ni envía alertas con la app cerrada.</span></div>
+<nav id="zones" aria-label="Ambientes" hidden></nav>
+<section class="intro" aria-labelledby="zone-name"><div><span class="eyebrow">PANEL DE OPERACIÓN</span><h1 id="zone-name">Control Ambiental</h1><p id="zone-description"></p></div><span class="status" id="run-status"></span></section>
+<div class="toolbar"><div class="clock" id="time">Día 1 · 08:00</div><button id="run" type="button">Pausar</button><button id="advance" type="button">+1 min</button><label>Velocidad<select id="speed"><option value="1">×1</option><option value="5">×5</option><option value="20">×20</option></select></label><button id="reset" type="button">Reiniciar ambiente</button></div>
+<section id="metrics" class="metrics" aria-label="Lecturas actuales"></section>
+<div class="layout">
+<section class="panel trend" aria-labelledby="trend-title"><div class="section-top"><div><span class="eyebrow">TELEMETRÍA</span><h2 id="trend-title">Evolución</h2></div><select id="metric-select" aria-label="Variable del gráfico"></select></div><div class="chart" id="chart"></div><p id="chart-note" class="muted"></p></section>
+<section class="panel" aria-labelledby="actuator-title"><span class="eyebrow">SALIDAS</span><h2 id="actuator-title">Actuadores</h2><ul id="actuators" class="actuators"></ul></section>
+<section class="panel" aria-labelledby="control-title"><span class="eyebrow">AJUSTES</span><h2 id="control-title">Control automático</h2><label class="control-mode">Estrategia<select id="mode"><option value="histeresis">Histéresis</option><option value="umbral">Umbral único</option></select></label><p id="mode-note" class="muted"></p><div id="controls" class="controls"></div></section>
+<section class="panel" aria-labelledby="event-title"><span class="eyebrow">PRUEBAS</span><h2 id="event-title">Escenarios</h2><p class="muted">Activá o desactivá una perturbación y observá la respuesta.</p><div id="events" class="events"></div></section>
+<section class="panel inbox" id="bandeja" aria-labelledby="inbox-title"><div class="section-top"><div><span class="eyebrow">BANDEJA</span><h2 id="inbox-title">Alertas <span id="unread" class="badge" aria-label="no leídas">0</span></h2></div><div class="alert-filters"><select id="alert-zone" aria-label="Filtrar por ambiente" hidden></select><select id="alert-status" aria-label="Filtrar por estado"><option value="all">Todas</option><option value="new">Sin revisar</option><option value="seen">Revisadas</option></select><button id="ack-all" type="button">Marcar visibles como revisadas</button></div></div><p class="muted" id="alert-scope"></p><ol id="alerts" class="alerts"></ol><p id="new-announcement" class="visually-hidden" aria-live="polite"></p></section>
+</div></main>
+<footer><span>LEMARSCIENCE · CONTROL AMBIENTAL</span><a href="./documentacion.html">Cómo funciona</a><a href="" id="hub-link" hidden>Abrir panel central</a></footer>
+<noscript>Activá JavaScript para usar el simulador.</noscript>
+<script src="./config.js"></script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
